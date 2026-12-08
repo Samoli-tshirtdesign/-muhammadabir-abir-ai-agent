@@ -1,3 +1,4 @@
+
 """
 Mohammad Abir - AI Agent for Facebook Messenger & Instagram DMs.
 Stack: Flask + Google Gemini API (free tier) + Telegram alerts.
@@ -84,7 +85,7 @@ def ask_gemini(sender_id, user_text):
         r.raise_for_status()
         reply = r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
     except Exception as e:
-        print("Gemini error:", e)
+        print("GEMINI ERROR:", e, getattr(getattr(e, "response", None), "text", "")[:300])
         chat.pop()  # drop the unanswered user turn
         return FALLBACK
 
@@ -108,12 +109,13 @@ def notify_owner(text):
 
 def send_message(recipient_id, text):
     try:
-        requests.post(
+        r = requests.post(
             "https://graph.facebook.com/v19.0/me/messages",
             params={"access_token": PAGE_TOKEN},
             json={"recipient": {"id": recipient_id}, "message": {"text": text}},
             timeout=15,
         )
+        print("META SEND:", r.status_code, r.text[:300])
     except Exception as e:
         print("Meta send error:", e)
 
@@ -146,6 +148,7 @@ def receive():
         return "Forbidden", 403
 
     data = request.get_json(silent=True) or {}
+    print("INCOMING:", str(data)[:500])
     for entry in data.get("entry", []):
         for event in entry.get("messaging", []):
             message = event.get("message", {})
